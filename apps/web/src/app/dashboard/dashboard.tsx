@@ -1,20 +1,28 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { fetchRuns, startRun } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 import { type RunDTO, STRATEGIES } from "@test-evals/shared";
 import { Button } from "@test-evals/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@test-evals/ui/components/card";
 
 export default function Dashboard() {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
   const [runs, setRuns] = useState<RunDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [selectedStrategy, setSelectedStrategy] = useState(STRATEGIES[0]);
 
   useEffect(() => {
-    loadRuns();
-  }, []);
+    if (!isPending && !session) {
+      router.push("/login");
+    } else if (session) {
+      loadRuns();
+    }
+  }, [session, isPending, router]);
 
   async function loadRuns() {
     setLoading(true);
@@ -40,8 +48,17 @@ export default function Dashboard() {
     }
   }
 
+  if (isPending || !session) {
+    return <div className="p-8">Loading session...</div>;
+  }
+
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+        <p className="text-muted-foreground mt-2">Welcome, {session.user.name}</p>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Start New Evaluation</CardTitle>
